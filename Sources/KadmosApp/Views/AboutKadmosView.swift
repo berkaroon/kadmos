@@ -1,54 +1,104 @@
 import AppKit
 import SwiftUI
 
-/// Native Apple-style About Kadmos window displaying the bundle icon, version, and Profile A summary.
+/// Sentor-inspired Swiss Card About Kadmos window displaying the emblem, version, and Profile A summary.
 public struct AboutKadmosView: View {
     public init() {}
 
     public var body: some View {
+        let _ = KadmosTheme.current
+
         VStack(spacing: 14) {
-            Image(nsImage: loadAppIcon())
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 96, height: 96)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 4)
+            KadmosSwissCard {
+                VStack(spacing: 14) {
+                    Image(nsImage: loadAppIcon())
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 88, height: 88)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+                        )
 
-            VStack(spacing: 4) {
-                Text("Kadmos")
-                    .font(.system(size: 22, weight: .bold))
+                    VStack(spacing: 5) {
+                        Text("Kadmos")
+                            .font(KadmosTheme.font(size: 24, weight: .bold))
+                            .foregroundColor(KadmosTheme.textCharcoal)
 
-                Text("Sürüm \(appVersionString)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                        Text("macOS için Yerel Düz Metin Editörü")
+                            .font(KadmosTheme.font(size: 13))
+                            .foregroundColor(KadmosTheme.textMuted)
 
-                Text("macOS için Yerel Düz Metin Editörü")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.primary)
-                    .padding(.top, 2)
+                        Text("Sürüm \(appVersionString) (\(appBuildString))")
+                            .font(KadmosTheme.mono(size: 11))
+                            .monospacedDigit()
+                            .foregroundColor(KadmosTheme.textCharcoal)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(KadmosTheme.surfaceLinen)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .padding(.top, 4)
+                    }
+
+                    Rectangle()
+                        .fill(KadmosTheme.borderWarm)
+                        .frame(height: 1)
+
+                    HStack(spacing: 6) {
+                        securityBadge(
+                            "App Sandbox",
+                            bg: KadmosTheme.copySageBg,
+                            fg: KadmosTheme.copySageFg
+                        )
+                        securityBadge(
+                            "Hardened Runtime",
+                            bg: KadmosTheme.surfaceLinen,
+                            fg: KadmosTheme.textCharcoal
+                        )
+                        securityBadge(
+                            "Çevrimdışı",
+                            bg: KadmosTheme.syncLavenderBg,
+                            fg: KadmosTheme.syncLavenderFg
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
             }
 
-            Text("App Sandbox • Hardened Runtime • Çevrimdışı")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .kadmosGlassSurface(in: Capsule())
-
             Text(copyrightString)
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 4)
+                .font(KadmosTheme.mono(size: 11))
+                .foregroundColor(KadmosTheme.textSubtle)
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 24)
-        .frame(width: 360)
+        .padding(20)
+        .frame(width: 390)
+        .background(KadmosTheme.canvasCream)
+        .preferredColorScheme(KadmosTheme.colorScheme)
+    }
+
+    private func securityBadge(_ text: String, bg: Color, fg: Color) -> some View {
+        Text(text)
+            .font(KadmosTheme.mono(size: 10, weight: .semibold))
+            .foregroundColor(fg)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(bg)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 
     private var appVersionString: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return (short?.isEmpty == false) ? short! : "1.0.0"
+    }
+
+    private var appBuildString: String {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        return (build?.isEmpty == false) ? build! : "1"
     }
 
     private var copyrightString: String {

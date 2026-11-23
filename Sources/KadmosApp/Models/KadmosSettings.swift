@@ -77,6 +77,7 @@ public final class KadmosSettings {
     public static let maxFontSize: Double = 72.0
 
     private enum Keys {
+        static let themeMode = "kadmos.settings.themeMode"
         static let appearance = "kadmos.settings.appearance"
         static let fontFamily = "kadmos.settings.fontFamily"
         static let fontStyle = "kadmos.settings.fontStyle"
@@ -92,11 +93,24 @@ public final class KadmosSettings {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var didFinishInit = false
+
+    public var themeMode: AppThemeMode {
+        didSet {
+            defaults.set(themeMode.rawValue, forKey: Keys.themeMode)
+            applyAppearance()
+        }
+    }
 
     public var appearance: AppAppearance {
         didSet {
             defaults.set(appearance.rawValue, forKey: Keys.appearance)
-            applyAppearance()
+            switch appearance {
+            case .dark:
+                if themeMode != .oledDark { themeMode = .oledDark }
+            case .light, .system:
+                if themeMode != .creamLight { themeMode = .creamLight }
+            }
         }
     }
 
@@ -179,11 +193,22 @@ public final class KadmosSettings {
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
+        let initialAppearance: AppAppearance
         if let rawAppearance = defaults.string(forKey: Keys.appearance),
            let parsed = AppAppearance(rawValue: rawAppearance) {
-            self.appearance = parsed
+            initialAppearance = parsed
         } else {
-            self.appearance = .system
+            initialAppearance = .light
+        }
+        self.appearance = initialAppearance
+
+        if let rawTheme = defaults.string(forKey: Keys.themeMode),
+           let parsedTheme = AppThemeMode(rawValue: rawTheme) {
+            self.themeMode = parsedTheme
+        } else if initialAppearance == .dark {
+            self.themeMode = .oledDark
+        } else {
+            self.themeMode = .creamLight
         }
 
         if let storedFamily = defaults.string(forKey: Keys.fontFamily), !storedFamily.isEmpty {
@@ -232,12 +257,23 @@ public final class KadmosSettings {
 
         self.highlightTrojanChars = defaults.object(forKey: Keys.highlightTrojanChars) as? Bool ?? true
 
-        applyAppearance()
+        didFinishInit = true
+        KadmosTheme.setTheme(themeMode)
+        NSApp?.appearance = themeMode.nsAppearance
     }
 
-    /// Applies the active appearance selection to `NSApp`.
+    /// Toggles between Cream Light and OLED Dark themes immediately.
+    public func toggleThemeMode() {
+        themeMode = (themeMode == .creamLight) ? .oledDark : .creamLight
+    }
+
+    /// Applies the active theme mode to `KadmosTheme`, `NSApp`, and all open windows/editors.
     public func applyAppearance() {
-        NSApp?.appearance = appearance.nsAppearance
+        KadmosTheme.setTheme(themeMode)
+        NSApp?.appearance = themeMode.nsAppearance
+        if didFinishInit {
+            AppController.shared.applyThemeToAllWindows(themeMode)
+        }
     }
 
     /// Available font families offered in Settings, keeping `"SF Mono"` and `"Menlo"` first.

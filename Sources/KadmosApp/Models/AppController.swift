@@ -80,6 +80,8 @@ public final class AppController {
     /// Presents the native "Kadmos Hakkında" window (only when explicitly requested from the menu).
     public func showAboutWindow() {
         if let existing = aboutWindowController?.window {
+            existing.appearance = KadmosSettings.shared.themeMode.nsAppearance
+            existing.backgroundColor = KadmosTheme.nsCanvasCream
             activateApplication()
             existing.makeKeyAndOrderFront(nil)
             return
@@ -90,6 +92,8 @@ public final class AppController {
         window.title = "Kadmos Hakkında"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        window.appearance = KadmosSettings.shared.themeMode.nsAppearance
+        window.backgroundColor = KadmosTheme.nsCanvasCream
         window.center()
 
         let controller = NSWindowController(window: window)
@@ -97,6 +101,54 @@ public final class AppController {
         activateApplication()
         controller.showWindow(nil)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Synchronously applies the active Swiss theme across `NSApp`, all windows, and all editor views.
+    public func applyThemeToAllWindows(_ mode: AppThemeMode = KadmosSettings.shared.themeMode) {
+        KadmosTheme.setTheme(mode)
+        let appearance = mode.nsAppearance
+        NSApp?.appearance = appearance
+        let windowBg = KadmosTheme.nsCanvasCream
+
+        var visitedWindows: [NSWindow] = []
+        if let appWindows = NSApp?.windows {
+            visitedWindows.append(contentsOf: appWindows)
+        }
+        if let aboutWin = aboutWindowController?.window,
+           !visitedWindows.contains(where: { $0 === aboutWin }) {
+            visitedWindows.append(aboutWin)
+        }
+        for store in windows {
+            if let hostWin = store.hostWindow,
+               !visitedWindows.contains(where: { $0 === hostWin }) {
+                visitedWindows.append(hostWin)
+            }
+        }
+
+        for window in visitedWindows {
+            window.appearance = appearance
+            window.backgroundColor = windowBg
+            if let contentView = window.contentView {
+                refreshThemeRecursively(in: contentView)
+            }
+            window.invalidateShadow()
+        }
+    }
+
+    private func refreshThemeRecursively(in view: NSView) {
+        if let textView = view as? KadmosTextView {
+            textView.applyTheme(force: true)
+        } else if let ruler = view as? KadmosLineNumberRulerView {
+            ruler.needsDisplay = true
+        } else if let scrollView = view as? NSScrollView {
+            scrollView.backgroundColor = KadmosTheme.nsCardIvory
+            scrollView.contentView.backgroundColor = KadmosTheme.nsCardIvory
+            scrollView.verticalRulerView?.needsDisplay = true
+        }
+        view.needsDisplay = true
+        for subview in view.subviews {
+            refreshThemeRecursively(in: subview)
+        }
     }
 
     /// Activates Kadmos, unminiaturizes if needed, orders the target window to front, and focuses the editor.

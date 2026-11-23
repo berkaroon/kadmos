@@ -46,6 +46,62 @@ public final class KadmosTextView: NSTextView {
 
     private var pinchZoomAccumulator: Double = 100.0
     private var scrollZoomRemainder: CGFloat = 0
+    private var lastAppliedThemeMode: AppThemeMode?
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil {
+            applyTheme(force: true)
+        }
+    }
+
+    /// Applies the active Swiss Sage / Cream Light or OLED Dark colors to the text view and ruler.
+    public func applyTheme(force: Bool = false) {
+        let mode = KadmosTheme.current
+        let needsFullRefresh = force || (lastAppliedThemeMode != mode)
+        lastAppliedThemeMode = mode
+
+        let bgColor = KadmosTheme.nsCardIvory
+        let fgColor = KadmosTheme.nsTextCharcoal
+        let caretColor = KadmosTheme.nsSageAccent
+        let selectionColor = KadmosTheme.nsSelectionSage
+
+        drawsBackground = true
+        backgroundColor = bgColor
+        insertionPointColor = caretColor
+        textColor = fgColor
+
+        selectedTextAttributes = [
+            .backgroundColor: selectionColor,
+            .foregroundColor: fgColor
+        ]
+
+        var typing = typingAttributes
+        if let font {
+            typing[.font] = font
+        }
+        typing[.foregroundColor] = fgColor
+        typingAttributes = typing
+
+        if needsFullRefresh, let textStorage, textStorage.length > 0, !hasMarkedText() {
+            let fullRange = NSRange(location: 0, length: textStorage.length)
+            textStorage.beginEditing()
+            textStorage.addAttribute(.foregroundColor, value: fgColor, range: fullRange)
+            textStorage.endEditing()
+        }
+
+        if let scrollView = enclosingScrollView {
+            scrollView.drawsBackground = true
+            scrollView.backgroundColor = bgColor
+            scrollView.contentView.drawsBackground = true
+            scrollView.contentView.backgroundColor = bgColor
+            scrollView.verticalRulerView?.needsDisplay = true
+        }
+
+        if needsFullRefresh {
+            needsDisplay = true
+        }
+    }
 
     // MARK: - Strict Plain-Text Configuration
 
@@ -78,10 +134,8 @@ public final class KadmosTextView: NSTextView {
         writingToolsBehavior = isEditableDocument ? .complete : .none
         allowedWritingToolsResultOptions = [.plainText]
 
-        textContainerInset = NSSize(width: 14, height: 14)
-        drawsBackground = true
-        backgroundColor = NSColor.textBackgroundColor
-        insertionPointColor = NSColor.labelColor
+        textContainerInset = NSSize(width: 16, height: 14)
+        applyTheme(force: false)
     }
 
     public func applyWordWrap(_ enabled: Bool, in scrollView: NSScrollView) {
@@ -336,9 +390,9 @@ public final class KadmosTextView: NSTextView {
             }
         }
 
-        let inactiveFill = NSColor.systemYellow.withAlphaComponent(0.28)
-        let activeFill = NSColor.systemYellow.withAlphaComponent(0.62)
-        let activeStroke = NSColor.systemOrange
+        let inactiveFill = KadmosTheme.nsDiffAmberFg.withAlphaComponent(KadmosTheme.isDarkMode ? 0.22 : 0.26)
+        let activeFill = KadmosTheme.nsDiffAmberFg.withAlphaComponent(KadmosTheme.isDarkMode ? 0.42 : 0.44)
+        let activeStroke = KadmosTheme.nsDiffAmberFg
 
         var idx = low
         while idx < searchMatches.count {
@@ -417,11 +471,9 @@ public final class KadmosTextView: NSTextView {
                 let tag = finding.shortTag == "ZWNBSP" ? "BOM" : finding.shortTag
                 let label = "[\(tag)]"
                 let isBidi = (finding.category == .bidiControl)
-                let fillColor = isBidi
-                    ? NSColor.systemRed.withAlphaComponent(0.24)
-                    : NSColor.systemOrange.withAlphaComponent(0.24)
-                let strokeColor = isBidi ? NSColor.systemRed : NSColor.systemOrange
-                let textColor = isBidi ? NSColor.systemRed : NSColor.systemOrange
+                let fillColor = isBidi ? KadmosTheme.nsDeleteRoseBg : KadmosTheme.nsMovePeachBg
+                let strokeColor = isBidi ? KadmosTheme.nsDeleteRoseFg : KadmosTheme.nsMovePeachFg
+                let textColor = isBidi ? KadmosTheme.nsDeleteRoseFg : KadmosTheme.nsMovePeachFg
 
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: badgeFont,

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Floating top-right Liquid Glass HUD for ReDoS-safe Find & Replace (`⌘F` / `⌥⌘F`).
+/// Floating top-right Swiss Sage HUD for ReDoS-safe Find & Replace (`⌘F` / `⌥⌘F`).
 public struct FindReplaceBarView: View {
     @Bindable public var store: WindowTabStore
     @FocusState private var focusedField: Field?
@@ -21,13 +21,15 @@ public struct FindReplaceBarView: View {
             // Find row
             HStack(spacing: 6) {
                 Button {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.snappy(duration: 0.16)) {
                         store.isReplaceExpanded.toggle()
                     }
                 } label: {
                     Image(systemName: store.isReplaceExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 20, height: 22)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(isReadOnly ? KadmosTheme.textSubtle : KadmosTheme.textCharcoal)
+                        .frame(width: 22, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isReadOnly)
@@ -35,14 +37,17 @@ public struct FindReplaceBarView: View {
 
                 TextField("Bul...", text: $store.findQuery)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
+                    .font(KadmosTheme.font(size: 12.5))
+                    .foregroundColor(KadmosTheme.textCharcoal)
                     .frame(minWidth: 165, idealWidth: 205)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(Color.primary.opacity(0.07))
+                    .background(KadmosTheme.canvasCream)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(KadmosTheme.borderWarm, lineWidth: 1)
                     )
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                     .focused($focusedField, equals: .find)
                     .onChange(of: store.findQuery) { _, _ in
                         store.scheduleSearch()
@@ -61,20 +66,18 @@ public struct FindReplaceBarView: View {
 
                 if let badge = store.searchStatusBadge {
                     Text(badge)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(KadmosTheme.mono(size: 10.5, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(statusForegroundColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule()
-                                .fill(statusBackgroundColor)
-                        )
+                        .foregroundColor(statusForegroundColor)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(statusBackgroundColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
                         .help(store.searchRegexError ?? "")
                 }
 
                 // Search option toggles
-                HStack(spacing: 2) {
+                HStack(spacing: 3) {
                     optionToggleButton(
                         title: "Aa",
                         isOn: $store.searchOptions.caseSensitive,
@@ -97,39 +100,20 @@ public struct FindReplaceBarView: View {
                     )
                 }
 
-                Divider()
-                    .frame(height: 16)
+                Rectangle()
+                    .fill(KadmosTheme.borderWarm)
+                    .frame(width: 1, height: 16)
 
-                HStack(spacing: 2) {
-                    Button {
+                HStack(spacing: 3) {
+                    navButton(systemImage: "chevron.up", tooltip: "Öncekini Bul (⇧↩ / ⌘⇧G)") {
                         store.findPrevious()
-                    } label: {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
                     }
-                    .buttonStyle(.plain)
-                    .help("Öncekini Bul (⇧↩ / ⌘⇧G)")
-
-                    Button {
+                    navButton(systemImage: "chevron.down", tooltip: "Sonrakini Bul (↩ / ⌘G)") {
                         store.findNext()
-                    } label: {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
                     }
-                    .buttonStyle(.plain)
-                    .help("Sonrakini Bul (↩ / ⌘G)")
-
-                    Button {
+                    navButton(systemImage: "xmark", tooltip: "Kapat (Esc)") {
                         store.closeFindBar()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
                     }
-                    .buttonStyle(.plain)
-                    .help("Kapat (Esc)")
                 }
             }
 
@@ -137,18 +121,21 @@ public struct FindReplaceBarView: View {
             if store.isReplaceExpanded && !isReadOnly {
                 HStack(spacing: 6) {
                     Color.clear
-                        .frame(width: 20, height: 1)
+                        .frame(width: 22, height: 1)
 
                     TextField("Değiştir...", text: $store.replaceQuery)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12.5))
+                        .font(KadmosTheme.font(size: 12.5))
+                        .foregroundColor(KadmosTheme.textCharcoal)
                         .frame(minWidth: 165, idealWidth: 205)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Color.primary.opacity(0.07))
+                        .background(KadmosTheme.canvasCream)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4)
+                                .stroke(KadmosTheme.borderWarm, lineWidth: 1)
                         )
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
                         .focused($focusedField, equals: .replace)
                         .onSubmit {
                             store.replaceCurrent()
@@ -160,7 +147,15 @@ public struct FindReplaceBarView: View {
                     Button("Değiştir") {
                         store.replaceCurrent()
                     }
-                    .controlSize(.small)
+                    .buttonStyle(
+                        KadmosSwissButtonStyle(
+                            bg: store.findQuery.isEmpty ? KadmosTheme.textMuted : KadmosTheme.sageAccent,
+                            fg: KadmosTheme.sageAccentFg,
+                            fontSize: 11,
+                            horizontalPadding: 10,
+                            verticalPadding: 5
+                        )
+                    )
                     .disabled(store.findQuery.isEmpty)
 
                     Button("Tümünü Değiştir") {
@@ -168,15 +163,28 @@ public struct FindReplaceBarView: View {
                             await store.replaceAll()
                         }
                     }
-                    .controlSize(.small)
+                    .buttonStyle(
+                        KadmosSwissButtonStyle(
+                            bg: store.findQuery.isEmpty ? KadmosTheme.textMuted : KadmosTheme.sageAccent,
+                            fg: KadmosTheme.sageAccentFg,
+                            fontSize: 11,
+                            horizontalPadding: 10,
+                            verticalPadding: 5
+                        )
+                    )
                     .disabled(store.findQuery.isEmpty)
                 }
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .kadmosGlassSurface(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: Color.black.opacity(0.14), radius: 14, x: 0, y: 6)
+        .padding(.vertical, 10)
+        .background(KadmosTheme.cardIvory)
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .shadow(color: Color.black.opacity(KadmosTheme.isDarkMode ? 0.45 : 0.10), radius: 8, x: 0, y: 4)
         .onAppear {
             focusedField = .find
         }
@@ -187,19 +195,37 @@ public struct FindReplaceBarView: View {
 
     private var statusForegroundColor: Color {
         if store.searchTimedOut || store.searchRegexError != nil {
-            return .red
+            return KadmosTheme.deleteRoseFg
         }
         if store.searchMatches.isEmpty && !store.findQuery.isEmpty {
-            return .secondary
+            return KadmosTheme.textMuted
         }
-        return .primary
+        return KadmosTheme.textCharcoal
     }
 
     private var statusBackgroundColor: Color {
         if store.searchTimedOut || store.searchRegexError != nil {
-            return Color.red.opacity(0.16)
+            return KadmosTheme.deleteRoseBg
         }
-        return Color.primary.opacity(0.08)
+        return KadmosTheme.surfaceLinen
+    }
+
+    private func navButton(systemImage: String, tooltip: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(KadmosTheme.textCharcoal)
+                .frame(width: 24, height: 24)
+                .background(KadmosTheme.surfaceLinen)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .buttonStyle(.plain)
+        .help(tooltip)
     }
 
     private func optionToggleButton(
@@ -214,18 +240,20 @@ public struct FindReplaceBarView: View {
             Group {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11, weight: .bold))
                 } else if let title {
                     Text(title)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(KadmosTheme.mono(size: 11, weight: .bold))
                 }
             }
-            .foregroundStyle(isOn.wrappedValue ? Color.white : Color.primary)
-            .frame(width: 24, height: 22)
-            .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isOn.wrappedValue ? Color.accentColor : Color.clear)
+            .foregroundColor(isOn.wrappedValue ? KadmosTheme.sageAccentFg : KadmosTheme.textMuted)
+            .frame(width: 26, height: 24)
+            .background(isOn.wrappedValue ? KadmosTheme.sageAccent : KadmosTheme.surfaceLinen)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(isOn.wrappedValue ? KadmosTheme.sageAccent : KadmosTheme.borderWarm, lineWidth: 1)
             )
+            .clipShape(RoundedRectangle(cornerRadius: 4))
         }
         .buttonStyle(.plain)
         .help(tooltip)

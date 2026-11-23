@@ -34,7 +34,11 @@ public struct StreamingLargeFileView: View {
         VStack(spacing: 0) {
             streamingHeaderBar(totalBytes: totalBytes)
                 .padding(.top, topContentInset)
-            Divider()
+
+            Rectangle()
+                .fill(KadmosTheme.borderWarm)
+                .frame(height: 1)
+
             KadmosEditorRepresentable(
                 tab: tab,
                 store: store,
@@ -43,6 +47,7 @@ public struct StreamingLargeFileView: View {
                 topContentInset: 0
             )
         }
+        .background(KadmosTheme.cardIvory)
         .task(id: tab.id) {
             if tab.streamingChunkText.isEmpty && tab.streamingReader != nil {
                 isLoadingChunk = true
@@ -58,48 +63,68 @@ public struct StreamingLargeFileView: View {
     private func streamingHeaderBar(totalBytes: Int64) -> some View {
         HStack(spacing: 12) {
             Label("Salt-Okunur Akış Modu (> 1 GB)", systemImage: "lock.doc")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.blue)
+                .font(KadmosTheme.font(size: 12, weight: .bold))
+                .foregroundColor(KadmosTheme.sageAccent)
 
             Text(byteRangeSummary(totalBytes: totalBytes))
-                .font(.system(size: 11.5))
+                .font(KadmosTheme.mono(size: 11))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundColor(KadmosTheme.textMuted)
 
             Spacer(minLength: 8)
 
             HStack(spacing: 6) {
                 Text("Konum:")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .font(KadmosTheme.font(size: 11, weight: .bold))
+                    .foregroundColor(KadmosTheme.textMuted)
 
                 Slider(value: $jumpPercent, in: 0...100)
                     .frame(width: 130)
                     .controlSize(.small)
+                    .tint(KadmosTheme.sageAccent)
 
                 Text("\(Int(jumpPercent.rounded()))%")
-                    .font(.system(size: 11))
+                    .font(KadmosTheme.mono(size: 11))
                     .monospacedDigit()
-                    .frame(width: 34, alignment: .trailing)
+                    .foregroundColor(KadmosTheme.textCharcoal)
+                    .frame(width: 36, alignment: .trailing)
 
                 Button("Git") {
                     let targetOffset = Int64(Double(totalBytes) * (jumpPercent / 100.0))
                     loadChunk(atOffset: targetOffset, totalBytes: totalBytes)
                 }
-                .controlSize(.small)
+                .buttonStyle(
+                    KadmosSwissButtonStyle(
+                        bg: (isLoadingChunk || totalBytes == 0) ? KadmosTheme.textMuted : KadmosTheme.sageAccent,
+                        fg: KadmosTheme.sageAccentFg,
+                        fontSize: 11,
+                        horizontalPadding: 10,
+                        verticalPadding: 4
+                    )
+                )
                 .disabled(isLoadingChunk || totalBytes == 0)
             }
 
-            Divider()
-                .frame(height: 16)
+            Rectangle()
+                .fill(KadmosTheme.borderWarm)
+                .frame(width: 1, height: 16)
 
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Button {
                     loadChunk(atOffset: tab.streamingPrevOffset, totalBytes: totalBytes)
                 } label: {
                     Label("Önceki", systemImage: "chevron.left")
                 }
-                .controlSize(.small)
+                .buttonStyle(
+                    KadmosSwissButtonStyle(
+                        bg: KadmosTheme.cardIvory,
+                        fg: (isLoadingChunk || tab.streamingActualStart <= 0) ? KadmosTheme.textSubtle : KadmosTheme.textCharcoal,
+                        border: KadmosTheme.borderWarm,
+                        fontSize: 11,
+                        horizontalPadding: 9,
+                        verticalPadding: 4
+                    )
+                )
                 .disabled(isLoadingChunk || tab.streamingActualStart <= 0)
 
                 Button {
@@ -107,13 +132,22 @@ public struct StreamingLargeFileView: View {
                 } label: {
                     Label("Sonraki", systemImage: "chevron.right")
                 }
-                .controlSize(.small)
+                .buttonStyle(
+                    KadmosSwissButtonStyle(
+                        bg: KadmosTheme.cardIvory,
+                        fg: (isLoadingChunk || tab.streamingActualEnd >= totalBytes) ? KadmosTheme.textSubtle : KadmosTheme.textCharcoal,
+                        border: KadmosTheme.borderWarm,
+                        fontSize: 11,
+                        horizontalPadding: 9,
+                        verticalPadding: 4
+                    )
+                )
                 .disabled(isLoadingChunk || tab.streamingActualEnd >= totalBytes)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color.blue.opacity(0.06))
+        .background(KadmosTheme.surfaceLinen)
     }
 
     private func byteRangeSummary(totalBytes: Int64) -> String {

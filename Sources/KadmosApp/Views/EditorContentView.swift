@@ -2,7 +2,7 @@ import KadmosCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Main document window view composing the Liquid Glass tab strip, warning banners,
+/// Main document window view composing the Swiss Sage tab strip, warning banners,
 /// native AppKit plain-text editor (or >1 GB streaming viewer), floating Find/Replace HUD, and status bar.
 public struct EditorContentView: View {
     @Bindable public var store: WindowTabStore
@@ -15,52 +15,43 @@ public struct EditorContentView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .top) {
+            GlassTabBarView(store: store, isFullScreen: store.isFullScreen)
+
+            if let tab = store.activeTab {
+                warningBanners(for: tab)
+            }
+
+            ZStack(alignment: .topTrailing) {
                 if let tab = store.activeTab {
-                    let topClearance = computeTopClearance(for: tab)
                     Group {
                         if tab.isReadOnlyLargeMode {
                             StreamingLargeFileView(
                                 tab: tab,
                                 store: store,
                                 settings: settings,
-                                topContentInset: topClearance
+                                topContentInset: 0
                             )
                         } else {
                             KadmosEditorRepresentable(
                                 tab: tab,
                                 store: store,
                                 settings: settings,
-                                topContentInset: topClearance
+                                topContentInset: 0
                             )
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea(.container, edges: .top)
                 } else {
-                    Color(nsColor: .textBackgroundColor)
+                    KadmosTheme.cardIvory
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .ignoresSafeArea(.container, edges: .top)
                 }
 
-                VStack(spacing: 0) {
-                    GlassTabBarView(store: store, isFullScreen: store.isFullScreen)
-
-                    if let tab = store.activeTab {
-                        warningBanners(for: tab)
-                    }
-
-                    if store.isFindBarVisible {
-                        HStack {
-                            Spacer(minLength: 0)
-                            FindReplaceBarView(store: store)
-                                .padding(.top, 8)
-                                .padding(.trailing, 14)
-                        }
+                if store.isFindBarVisible {
+                    FindReplaceBarView(store: store)
+                        .padding(.top, 10)
+                        .padding(.trailing, 14)
                         .transition(.move(edge: .top).combined(with: .opacity))
-                    }
                 }
-                .ignoresSafeArea(.container, edges: .top)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -68,6 +59,9 @@ public struct EditorContentView: View {
                 StatusBarView(tab: tab, store: store, settings: settings)
             }
         }
+        .background(KadmosTheme.canvasCream)
+        .ignoresSafeArea(.container, edges: .top)
+        .preferredColorScheme(settings.themeMode.colorScheme)
         .sheet(isPresented: $store.isGoToLinePresented) {
             GoToLineSheetView(store: store)
         }
@@ -88,26 +82,13 @@ public struct EditorContentView: View {
         }
     }
 
-    private func computeTopClearance(for tab: DocumentTab) -> CGFloat {
-        var clearance: CGFloat = GlassTabBarView.barHeight + 4
-        if settings.highlightTrojanChars && !tab.trojanFindings.isEmpty && !tab.isTrojanBannerDismissed {
-            clearance += 34
-        }
-        if tab.hasEncodingWarning && !tab.isEncodingBannerDismissed {
-            clearance += 34
-        }
-        if tab.isLimitedLargeMode && !tab.isLargeFileBannerDismissed {
-            clearance += 34
-        }
-        return clearance
-    }
-
     @ViewBuilder
     private func warningBanners(for tab: DocumentTab) -> some View {
         if settings.highlightTrojanChars && !tab.trojanFindings.isEmpty && !tab.isTrojanBannerDismissed {
             bannerRow(
                 icon: "exclamationmark.shield.fill",
-                tint: .orange,
+                bg: KadmosTheme.movePeachBg,
+                fg: KadmosTheme.movePeachFg,
                 message: "Güvenlik Uyarısı: Bu belgede \(tab.trojanFindings.count) adet görünmez veya çift yönlü (Trojan Source) kontrol karakteri tespit edildi."
             ) {
                 if let first = tab.trojanFindings.first {
@@ -115,22 +96,28 @@ public struct EditorContentView: View {
                         tab.selectedRange = first.utf16Range
                         store.dispatchEditorAction(.scrollToRange(first.utf16Range))
                     }
-                    .controlSize(.small)
+                    .buttonStyle(
+                        KadmosSwissButtonStyle(
+                            bg: KadmosTheme.cardIvory,
+                            fg: KadmosTheme.movePeachFg,
+                            border: KadmosTheme.movePeachFg.opacity(0.45),
+                            fontSize: 11,
+                            horizontalPadding: 9,
+                            verticalPadding: 3
+                        )
+                    )
                 }
-                Button {
+                dismissBannerButton(fg: KadmosTheme.movePeachFg) {
                     tab.isTrojanBannerDismissed = true
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .semibold))
                 }
-                .buttonStyle(.plain)
             }
         }
 
         if tab.hasEncodingWarning && !tab.isEncodingBannerDismissed {
             bannerRow(
                 icon: "exclamationmark.triangle.fill",
-                tint: .yellow,
+                bg: KadmosTheme.diffAmberBg,
+                fg: KadmosTheme.diffAmberFg,
                 message: "Kodlama Uyarısı: Dosyada geçersiz bayt dizileri bulundu ve U+FFFD değiştirme karakteri ile açıldı."
             ) {
                 if tab.fileURL != nil && !tab.isReadOnlyLargeMode {
@@ -141,56 +128,70 @@ public struct EditorContentView: View {
                             }
                         }
                     }
-                    .controlSize(.small)
+                    .font(KadmosTheme.font(size: 11, weight: .bold))
+                    .foregroundColor(KadmosTheme.diffAmberFg)
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
                 }
-                Button {
+                dismissBannerButton(fg: KadmosTheme.diffAmberFg) {
                     tab.isEncodingBannerDismissed = true
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .semibold))
                 }
-                .buttonStyle(.plain)
             }
         }
 
         if tab.isLimitedLargeMode && !tab.isLargeFileBannerDismissed {
             bannerRow(
                 icon: "info.circle.fill",
-                tint: .blue,
+                bg: KadmosTheme.syncLavenderBg,
+                fg: KadmosTheme.syncLavenderFg,
                 message: "Büyük Dosya (> 50 MB): Performans ve bellek güvenliği için canlı yazım denetimi devre dışı bırakıldı."
             ) {
-                Button {
+                dismissBannerButton(fg: KadmosTheme.syncLavenderFg) {
                     tab.isLargeFileBannerDismissed = true
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .semibold))
                 }
-                .buttonStyle(.plain)
             }
         }
     }
 
     private func bannerRow<Actions: View>(
         icon: String,
-        tint: Color,
+        bg: Color,
+        fg: Color,
         message: String,
         @ViewBuilder actions: () -> Actions
     ) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-            Text(message)
-                .font(.system(size: 11.5))
-                .lineLimit(2)
-            Spacer(minLength: 8)
-            actions()
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(fg)
+                Text(message)
+                    .font(KadmosTheme.font(size: 11.5))
+                    .foregroundColor(KadmosTheme.textCharcoal)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                actions()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(bg)
+
+            Rectangle()
+                .fill(KadmosTheme.borderWarm)
+                .frame(height: 1)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .background(tint.opacity(0.11))
-        .overlay(alignment: .bottom) {
-            Divider()
+    }
+
+    private func dismissBannerButton(fg: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundColor(fg)
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .help("Kapat")
     }
 
     private func handleDroppedFiles(_ providers: [NSItemProvider]) -> Bool {

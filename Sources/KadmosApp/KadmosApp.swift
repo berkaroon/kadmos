@@ -256,6 +256,14 @@ private struct KadmosCommands: Commands {
             .disabled(activeStore == nil)
 
             Button(
+                KadmosSettings.shared.themeMode == .oledDark
+                    ? "Krem Açık Temaya Geç"
+                    : "OLED Koyu Temaya Geç"
+            ) {
+                KadmosSettings.shared.toggleThemeMode()
+            }
+
+            Button(
                 KadmosSettings.shared.highlightTrojanChars
                     ? "Trojan Source / Görünmez Karakterleri Vurgula ✓"
                     : "Trojan Source / Görünmez Karakterleri Vurgula"

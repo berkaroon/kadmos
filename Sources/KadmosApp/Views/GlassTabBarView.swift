@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Safari-style Liquid Glass tab bar integrated seamlessly into the unified `40pt` macOS 27 window header,
-/// supporting inline tab/file renaming with extension editing and explicit confirmation.
+/// Sentor-inspired Swiss Sage tab bar integrated seamlessly into the `40pt` window header,
+/// supporting inline tab/file renaming, drag-to-reorder, middle-click close, and explicit confirmation.
 public struct GlassTabBarView: View {
     public static let barHeight: CGFloat = 40
 
@@ -18,38 +18,40 @@ public struct GlassTabBarView: View {
     @State private var renameDraft: String = ""
     @State private var renameInitial: String = ""
 
-    @Environment(\.colorScheme) private var colorScheme
-
     public init(store: WindowTabStore, isFullScreen: Bool) {
         self.store = store
         self.isFullScreen = isFullScreen
     }
 
     public var body: some View {
-        ZStack {
-            // Soft feathered top edge so scrolled text softens behind the floating Safari glass chrome.
-            topScrollFeatherBackdrop
-                .allowsHitTesting(false)
+        VStack(spacing: 0) {
+            ZStack {
+                // Empty header space remains draggable across the titlebar.
+                WindowDragArea()
 
-            // Empty header space remains draggable like Safari.
-            WindowDragArea()
-
-            KadmosGlassContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    // Exact alignment with macOS `.unifiedCompact` traffic lights (`x = 12..66`, centered at `y = 20`).
+                HStack(spacing: 6) {
+                    // Exact clearance for macOS `.unifiedCompact` traffic lights (`x = 12..66`, centered at `y = 20`).
                     Color.clear
                         .frame(width: isFullScreen ? 6 : 70, height: 1)
                         .allowsHitTesting(false)
 
-                    safariTabTrack
-                        .frame(maxWidth: .infinity)
+                    swissTabTrack
 
-                    newTabGlassButton
+                    newTabSwissButton
 
-                    trailingUtilityPill
+                    WindowDragArea()
+                        .frame(minWidth: 16, maxWidth: .infinity, maxHeight: .infinity)
+
+                    trailingUtilityCluster
                 }
                 .padding(.trailing, 10)
             }
+            .frame(height: Self.barHeight - 1)
+            .background(KadmosTheme.canvasCream)
+
+            Rectangle()
+                .fill(KadmosTheme.borderWarm)
+                .frame(height: 1)
         }
         .frame(height: Self.barHeight)
         .onAppear {
@@ -65,127 +67,56 @@ public struct GlassTabBarView: View {
         }
     }
 
-    // MARK: - Soft Scroll-Under Feather Backdrop
-
-    private var topScrollFeatherBackdrop: some View {
-        let baseColor = Color(nsColor: .textBackgroundColor)
-        return LinearGradient(
-            stops: [
-                .init(color: baseColor.opacity(0.88), location: 0.0),
-                .init(color: baseColor.opacity(0.68), location: 0.65),
-                .init(color: baseColor.opacity(0.0), location: 1.0)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    // MARK: - Safari Tab Track (Equal-Width / Compact / Scrollable for Many Tabs)
+    // MARK: - Swiss Tab Track
 
     @ViewBuilder
-    private var safariTabTrack: some View {
-        if store.tabs.count <= 1 {
-            // Single-tab Safari Compact look: generous centered active glass capsule with draggable titlebar space around it.
-            HStack(spacing: 0) {
-                WindowDragArea()
-                    .frame(minWidth: 12, maxWidth: .infinity, maxHeight: .infinity)
+    private var swissTabTrack: some View {
+        if store.tabs.count <= 5 {
+            HStack(spacing: 5) {
+                ForEach(store.tabs) { tab in
+                    let isActive = tab.id == store.activeTab?.id
+                    let isHovered = hoveredTabID == tab.id
+                    let isRenamingThis = renamingTabID == tab.id
 
-                if let tab = store.activeTab ?? store.tabs.first {
-                    makeTabItem(
-                        tab: tab,
-                        isActive: true,
-                        isHovered: hoveredTabID == tab.id,
-                        isSingleTab: true
-                    )
-                    .frame(minWidth: 240, idealWidth: 460, maxWidth: 540)
-                    .frame(height: 30)
+                    makeTabItem(tab: tab, isActive: isActive, isHovered: isHovered)
+                        .frame(
+                            minWidth: isRenamingThis ? 240 : 120,
+                            idealWidth: isRenamingThis ? 260 : 190,
+                            maxWidth: isRenamingThis ? 290 : 220
+                        )
                 }
-
-                WindowDragArea()
-                    .frame(minWidth: 12, maxWidth: .infinity, maxHeight: .infinity)
             }
-        } else if store.tabs.count <= 6 {
-            // Classic Safari equal-width tabs inside a continuous frosted track.
-            tabTrackContainer {
-                HStack(spacing: 0) {
-                    ForEach(Array(store.tabs.enumerated()), id: \.element.id) { index, tab in
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    ForEach(store.tabs) { tab in
                         let isActive = tab.id == store.activeTab?.id
                         let isHovered = hoveredTabID == tab.id
                         let isRenamingThis = renamingTabID == tab.id
 
-                        if index > 0 {
-                            let prev = store.tabs[index - 1]
-                            let prevActiveOrHovered = (prev.id == store.activeTab?.id) || (hoveredTabID == prev.id)
-                            let currActiveOrHovered = isActive || isHovered
-                            tabSeparator(visible: !prevActiveOrHovered && !currActiveOrHovered)
-                        }
-
-                        makeTabItem(tab: tab, isActive: isActive, isHovered: isHovered, isSingleTab: false)
-                            .frame(minWidth: isRenamingThis ? 240 : 90, maxWidth: .infinity)
+                        makeTabItem(tab: tab, isActive: isActive, isHovered: isHovered)
+                            .frame(
+                                minWidth: isRenamingThis ? 240 : 125,
+                                maxWidth: isRenamingThis ? 280 : 195
+                            )
                     }
                 }
-                .padding(2)
             }
-            .frame(height: 32)
-        } else {
-            // Scrollable Safari strip when > 6 tabs are open so titles remain legible.
-            tabTrackContainer {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 0) {
-                        ForEach(Array(store.tabs.enumerated()), id: \.element.id) { index, tab in
-                            let isActive = tab.id == store.activeTab?.id
-                            let isHovered = hoveredTabID == tab.id
-                            let isRenamingThis = renamingTabID == tab.id
-
-                            if index > 0 {
-                                let prev = store.tabs[index - 1]
-                                let prevActiveOrHovered = (prev.id == store.activeTab?.id) || (hoveredTabID == prev.id)
-                                let currActiveOrHovered = isActive || isHovered
-                                tabSeparator(visible: !prevActiveOrHovered && !currActiveOrHovered)
-                            }
-
-                            makeTabItem(tab: tab, isActive: isActive, isHovered: isHovered, isSingleTab: false)
-                                .frame(minWidth: isRenamingThis ? 240 : 132, maxWidth: isRenamingThis ? 280 : 210)
-                        }
-                    }
-                    .padding(2)
-                }
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            }
-            .frame(height: 32)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
         }
-    }
-
-    private func tabTrackContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .background(
-                Capsule()
-                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.085 : 0.045))
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.07), lineWidth: 0.5)
-            )
-            .clipShape(Capsule())
-    }
-
-    private func tabSeparator(visible: Bool) -> some View {
-        Rectangle()
-            .fill(Color.primary.opacity(visible ? 0.13 : 0.0))
-            .frame(width: 1, height: 14)
-            .animation(.easeInOut(duration: 0.12), value: visible)
     }
 
     private func makeTabItem(
         tab: DocumentTab,
         isActive: Bool,
-        isHovered: Bool,
-        isSingleTab: Bool
+        isHovered: Bool
     ) -> some View {
-        SafariTabItemView(
+        SwissTabItemView(
             tab: tab,
             isActive: isActive,
-            isSingleTab: isSingleTab,
+            isSingleTab: store.tabs.count <= 1,
             isHovered: isHovered,
             isRenaming: renamingTabID == tab.id,
             renameDraft: $renameDraft,
@@ -193,7 +124,7 @@ public struct GlassTabBarView: View {
             canCloseOthers: store.tabs.count > 1,
             hasTabsToRight: hasTabsToRight(of: tab),
             onSelect: {
-                withAnimation(.snappy(duration: 0.18)) {
+                withAnimation(.snappy(duration: 0.16)) {
                     store.selectTab(tab.id)
                 }
             },
@@ -218,7 +149,7 @@ public struct GlassTabBarView: View {
             onMoveToNewWindow: { AppController.shared.moveTabToNewWindow(tab, from: store) },
             onRevealInFinder: { revealInFinder(tab) }
         )
-        .frame(height: isSingleTab ? 30 : 28)
+        .frame(height: 28)
         .onHover { hovering in
             if hovering {
                 hoveredTabID = tab.id
@@ -253,7 +184,7 @@ public struct GlassTabBarView: View {
         let editable = tab.defaultEditableFilename
         renameInitial = editable
         renameDraft = editable
-        withAnimation(.snappy(duration: 0.16)) {
+        withAnimation(.snappy(duration: 0.15)) {
             renamingTabID = tab.id
         }
     }
@@ -262,7 +193,7 @@ public struct GlassTabBarView: View {
         guard renamingTabID == tab.id else { return }
         let candidate = renameDraft
         if store.renameTab(tab, to: candidate) {
-            withAnimation(.snappy(duration: 0.16)) {
+            withAnimation(.snappy(duration: 0.15)) {
                 renamingTabID = nil
             }
             renameDraft = ""
@@ -272,7 +203,7 @@ public struct GlassTabBarView: View {
     }
 
     private func cancelRename() {
-        withAnimation(.snappy(duration: 0.16)) {
+        withAnimation(.snappy(duration: 0.15)) {
             renamingTabID = nil
         }
         renameDraft = ""
@@ -280,63 +211,56 @@ public struct GlassTabBarView: View {
         store.dispatchEditorAction(.focusEditor)
     }
 
-    // MARK: - Trailing Safari Controls
+    // MARK: - Swiss Header Controls
 
-    private var newTabGlassButton: some View {
-        Button {
-            withAnimation(.snappy(duration: 0.18)) {
+    private var newTabSwissButton: some View {
+        SwissHeaderIconButton(
+            systemImage: "plus",
+            isActive: false,
+            activeStyle: .solidSage,
+            tooltip: "Yeni Sekme (⌘N)"
+        ) {
+            withAnimation(.snappy(duration: 0.16)) {
                 _ = store.addNewTab()
             }
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 28, height: 28)
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .kadmosGlassSurface(interactive: true, in: Circle())
-        .help("Yeni Sekme (⌘N)")
     }
 
-    private var trailingUtilityPill: some View {
-        HStack(spacing: 2) {
-            Button {
+    private var trailingUtilityCluster: some View {
+        HStack(spacing: 5) {
+            SwissHeaderIconButton(
+                systemImage: "magnifyingglass",
+                isActive: store.isFindBarVisible,
+                activeStyle: .solidSage,
+                tooltip: "Bul (⌘F)"
+            ) {
                 if store.isFindBarVisible {
                     store.closeFindBar()
                 } else {
                     store.showFindBar(replaceExpanded: false)
                 }
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(store.isFindBarVisible ? Color.accentColor : Color.primary)
-                    .frame(width: 26, height: 24)
             }
-            .buttonStyle(.plain)
-            .help("Bul (⌘F)")
 
-            Button {
+            SwissHeaderIconButton(
+                systemImage: "text.word.spacing",
+                isActive: store.wordWrap,
+                activeStyle: .tintedLinen,
+                tooltip: "Sözcük Kaydırma (⌥Z)"
+            ) {
                 store.wordWrap.toggle()
-            } label: {
-                Image(systemName: "text.word.spacing")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(store.wordWrap ? Color.accentColor : Color.primary)
-                    .frame(width: 26, height: 24)
             }
-            .buttonStyle(.plain)
-            .help("Sözcük Kaydırma (⌥Z)")
 
             SettingsLink {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 12, weight: .medium))
-                    .frame(width: 26, height: 24)
+                SwissHeaderButtonChrome(
+                    systemImage: "gearshape",
+                    isActive: false,
+                    isHovered: false,
+                    activeStyle: .solidSage
+                )
             }
             .buttonStyle(.plain)
             .help("Ayarlar (⌘,)")
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
-        .kadmosGlassSurface(interactive: true, in: Capsule())
     }
 
     private func revealInFinder(_ tab: DocumentTab) {
@@ -372,9 +296,91 @@ public struct GlassTabBarView: View {
     }
 }
 
-// MARK: - Safari Tab Item
+// MARK: - Swiss Header Icon Button
 
-private struct SafariTabItemView: View {
+private enum SwissHeaderActiveStyle {
+    case solidSage
+    case tintedLinen
+}
+
+private struct SwissHeaderIconButton: View {
+    let systemImage: String
+    let isActive: Bool
+    let activeStyle: SwissHeaderActiveStyle
+    let tooltip: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            SwissHeaderButtonChrome(
+                systemImage: systemImage,
+                isActive: isActive,
+                isHovered: isHovered,
+                activeStyle: activeStyle
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(tooltip)
+    }
+}
+
+private struct SwissHeaderButtonChrome: View {
+    let systemImage: String
+    let isActive: Bool
+    let isHovered: Bool
+    let activeStyle: SwissHeaderActiveStyle
+
+    private var backgroundColor: Color {
+        if isActive {
+            switch activeStyle {
+            case .solidSage: return KadmosTheme.sageAccent
+            case .tintedLinen: return KadmosTheme.surfaceLinen
+            }
+        }
+        return isHovered ? KadmosTheme.surfaceHover : KadmosTheme.cardIvory
+    }
+
+    private var foregroundColor: Color {
+        if isActive {
+            switch activeStyle {
+            case .solidSage: return KadmosTheme.sageAccentFg
+            case .tintedLinen: return KadmosTheme.sageAccent
+            }
+        }
+        return isHovered ? KadmosTheme.textCharcoal : KadmosTheme.textMuted
+    }
+
+    private var borderColor: Color {
+        if isActive {
+            switch activeStyle {
+            case .solidSage: return KadmosTheme.sageAccent
+            case .tintedLinen: return KadmosTheme.sageAccent.opacity(0.65)
+            }
+        }
+        return KadmosTheme.borderWarm
+    }
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 11.5, weight: .bold))
+            .foregroundColor(foregroundColor)
+            .frame(width: 28, height: 28)
+            .background(backgroundColor)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(borderColor, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .contentShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+// MARK: - Swiss Tab Item
+
+private struct SwissTabItemView: View {
     let tab: DocumentTab
     let isActive: Bool
     let isSingleTab: Bool
@@ -406,17 +412,44 @@ private struct SafariTabItemView: View {
         !trimmedDraft.isEmpty && trimmedDraft != renameInitial
     }
 
+    private var tabBackground: Color {
+        if isActive {
+            return KadmosTheme.cardIvory
+        }
+        return isHovered ? KadmosTheme.surfaceHover : KadmosTheme.surfaceLinen
+    }
+
+    private var tabBorderColor: Color {
+        if isRenaming {
+            return KadmosTheme.sageAccent
+        }
+        return KadmosTheme.borderWarm
+    }
+
     var body: some View {
-        ZStack {
-            if isRenaming {
-                inlineRenameContent
-            } else {
-                standardTabContent
+        ZStack(alignment: .bottom) {
+            Group {
+                if isRenaming {
+                    inlineRenameContent
+                } else {
+                    standardTabContent
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if isActive && !isRenaming {
+                Rectangle()
+                    .fill(KadmosTheme.sageAccent)
+                    .frame(height: 2)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Capsule())
-        .modifier(SafariTabSurfaceModifier(isActive: isActive, isSingleTab: isSingleTab, isHovered: isHovered))
+        .background(tabBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 4)
+                .stroke(tabBorderColor, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .contentShape(RoundedRectangle(cornerRadius: 4))
         .onTapGesture {
             if !isActive {
                 onSelect()
@@ -448,46 +481,38 @@ private struct SafariTabItemView: View {
     }
 
     private var standardTabContent: some View {
-        ZStack {
-            // Centered icon + clickable title like Safari.
-            HStack(spacing: 5) {
-                Image(systemName: tab.isReadOnlyLargeMode ? "doc.text.magnifyingglass" : "doc.text")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+        HStack(spacing: 6) {
+            Image(systemName: tab.isReadOnlyLargeMode ? "doc.text.magnifyingglass" : "doc.text")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(isActive ? KadmosTheme.sageAccent : KadmosTheme.textSubtle)
 
-                Text(tab.displayTitle)
-                    .font(.system(size: 12, weight: isActive ? .semibold : .regular))
-                    .foregroundStyle(isActive ? Color.primary : Color.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .padding(.vertical, 3)
-            .padding(.horizontal, 6)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if isActive && !tab.isReadOnlyLargeMode {
-                    onBeginRename()
-                } else {
-                    onSelect()
+            Text(tab.displayTitle)
+                .font(KadmosTheme.font(size: 13, weight: isActive ? .bold : .regular))
+                .foregroundColor(isActive ? KadmosTheme.textCharcoal : KadmosTheme.textMuted)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if isActive && !tab.isReadOnlyLargeMode {
+                        onBeginRename()
+                    } else {
+                        onSelect()
+                    }
                 }
-            }
-            .help(isActive && !tab.isReadOnlyLargeMode ? "Dosya adını ve uzantısını değiştirmek için tıklayın" : tab.displayTitle)
-            .padding(.horizontal, 24)
+                .help(isActive && !tab.isReadOnlyLargeMode ? "Dosya adını ve uzantısını değiştirmek için tıklayın" : tab.displayTitle)
 
-            // Safari-style leading close / dirty indicator slot.
-            HStack {
-                closeOrDirtySlot
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, 7)
+            closeOrDirtySlot
         }
+        .padding(.leading, 9)
+        .padding(.trailing, 6)
     }
 
     private var inlineRenameContent: some View {
         HStack(spacing: 6) {
             Image(systemName: "pencil")
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundColor(KadmosTheme.sageAccent)
 
             InlineRenameTextField(
                 text: $renameDraft,
@@ -499,52 +524,60 @@ private struct SafariTabItemView: View {
             if hasPendingRenameChange {
                 Button(action: onCommitRename) {
                     Label("Onayla", systemImage: "checkmark")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
+                        .font(KadmosTheme.font(size: 10.5, weight: .bold))
+                        .foregroundColor(KadmosTheme.sageAccentFg)
+                        .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(Color.accentColor))
+                        .background(KadmosTheme.sageAccent)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
                 }
                 .buttonStyle(.plain)
-                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .transition(.scale(scale: 0.92).combined(with: .opacity))
                 .help("Yeni adı onayla (↩)")
             }
 
             Button(action: onCancelRename) {
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(KadmosTheme.textMuted)
                     .frame(width: 18, height: 18)
-                    .background(Circle().fill(Color.primary.opacity(0.08)))
+                    .background(KadmosTheme.surfaceLinen)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 3)
+                            .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
             }
             .buttonStyle(.plain)
             .help("İptal (Esc)")
         }
-        .padding(.horizontal, 10)
-        .animation(.snappy(duration: 0.16), value: hasPendingRenameChange)
+        .padding(.horizontal, 8)
+        .animation(.snappy(duration: 0.15), value: hasPendingRenameChange)
     }
 
     @ViewBuilder
     private var closeOrDirtySlot: some View {
-        let showClose = isHovered || isCloseHovered || (!isSingleTab && isActive && !tab.isDirty)
+        let showClose = isHovered || isCloseHovered || (!isSingleTab && isActive && !tab.isDirty) || (isActive && !tab.isDirty)
         Button(action: onClose) {
             ZStack {
                 if tab.isDirty && !isHovered && !isCloseHovered {
-                    Circle()
-                        .fill(isActive ? Color.accentColor : Color.secondary)
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(isActive ? KadmosTheme.sageAccent : KadmosTheme.textMuted)
                         .frame(width: 6, height: 6)
                 } else {
                     Image(systemName: "xmark")
                         .font(.system(size: 8.5, weight: .bold))
-                        .foregroundStyle(isCloseHovered ? Color.primary : Color.secondary)
-                        .opacity(showClose ? 0.9 : 0.0)
+                        .foregroundColor(isCloseHovered ? KadmosTheme.textCharcoal : KadmosTheme.textMuted)
+                        .opacity(showClose ? 0.95 : 0.0)
                 }
             }
-            .frame(width: 16, height: 16)
-            .background(
-                Circle()
-                    .fill(isCloseHovered ? Color.primary.opacity(0.12) : Color.clear)
+            .frame(width: 18, height: 18)
+            .background(isCloseHovered ? KadmosTheme.surfaceHover : Color.clear)
+            .overlay(
+                RoundedRectangle(cornerRadius: 3)
+                    .stroke(isCloseHovered ? KadmosTheme.borderWarm : Color.clear, lineWidth: 1)
             )
+            .clipShape(RoundedRectangle(cornerRadius: 3))
         }
         .buttonStyle(.plain)
         .onHover { hovering in
@@ -571,8 +604,8 @@ private struct InlineRenameTextField: NSViewRepresentable {
         field.isBezeled = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
-        field.textColor = NSColor.labelColor
+        field.font = KadmosTheme.nsFont(size: 12.5, weight: .bold)
+        field.textColor = KadmosTheme.nsTextCharcoal
         field.lineBreakMode = .byTruncatingMiddle
         field.usesSingleLineMode = true
         field.maximumNumberOfLines = 1
@@ -585,6 +618,8 @@ private struct InlineRenameTextField: NSViewRepresentable {
         context.coordinator.text = $text
         context.coordinator.onSubmit = onSubmit
         context.coordinator.onCancel = onCancel
+        nsView.font = KadmosTheme.nsFont(size: 12.5, weight: .bold)
+        nsView.textColor = KadmosTheme.nsTextCharcoal
         if nsView.stringValue != text {
             nsView.stringValue = text
         }
@@ -640,25 +675,6 @@ private struct InlineRenameTextField: NSViewRepresentable {
     }
 }
 
-private struct SafariTabSurfaceModifier: ViewModifier {
-    let isActive: Bool
-    let isSingleTab: Bool
-    let isHovered: Bool
-
-    func body(content: Content) -> some View {
-        if isActive {
-            content
-                .kadmosGlassSurface(interactive: true, in: Capsule())
-        } else {
-            content
-                .background(
-                    Capsule()
-                        .fill(isHovered ? Color.primary.opacity(0.075) : Color.clear)
-                )
-        }
-    }
-}
-
 // MARK: - Drag-to-Reorder Drop Delegate
 
 private struct TabReorderDropDelegate: DropDelegate {
@@ -668,7 +684,7 @@ private struct TabReorderDropDelegate: DropDelegate {
 
     func dropEntered(info: DropInfo) {
         guard let draggingTabID, draggingTabID != targetTabID else { return }
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(.snappy(duration: 0.16)) {
             store.moveTab(id: draggingTabID, toTab: targetTabID)
         }
     }

@@ -1,8 +1,8 @@
 import KadmosCore
 import SwiftUI
 
-/// Compact `24pt` bottom status strip with Go-To-Line trigger, document stats,
-/// security/encoding indicators, and zoom/EOL/encoding menus.
+/// Sentor-inspired Swiss Sage bottom status bar with mono telemetry, harmonized pastel
+/// security/encoding badges, zoom/EOL/encoding pickers, and a one-click theme switcher.
 public struct StatusBarView: View {
     public let tab: DocumentTab
     public let store: WindowTabStore
@@ -21,14 +21,17 @@ public struct StatusBarView: View {
         let pos = tab.cursorPosition
 
         VStack(spacing: 0) {
-            Divider()
+            Rectangle()
+                .fill(KadmosTheme.borderWarm)
+                .frame(height: 1)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Button {
                     store.isGoToLinePresented = true
                 } label: {
                     Text("St \(pos.line), Süt \(pos.column)")
-                        .foregroundStyle(.secondary)
+                        .font(KadmosTheme.mono(size: 11))
+                        .foregroundColor(KadmosTheme.sageBarFg)
                 }
                 .buttonStyle(.plain)
                 .help("Satıra Git (⌘L)")
@@ -36,74 +39,90 @@ public struct StatusBarView: View {
                 separatorDot
 
                 Text(characterWordSummary(stats: stats))
-                    .foregroundStyle(.secondary)
+                    .font(KadmosTheme.mono(size: 11))
+                    .foregroundColor(KadmosTheme.sageBarSubtle)
                     .lineLimit(1)
 
                 if settings.highlightTrojanChars && !tab.trojanFindings.isEmpty {
                     Button {
                         jumpToNextTrojanFinding()
                     } label: {
-                        Label("\(tab.trojanFindings.count) gizli karakter", systemImage: "exclamationmark.shield.fill")
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.orange)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1.5)
-                            .background(Capsule().fill(Color.orange.opacity(0.14)))
+                        statusBadge(
+                            text: "\(tab.trojanFindings.count) gizli karakter",
+                            systemImage: "exclamationmark.shield.fill",
+                            bg: KadmosTheme.movePeachBg,
+                            fg: KadmosTheme.movePeachFg
+                        )
                     }
                     .buttonStyle(.plain)
                     .help("Görünmez / çift yönlü kontrol karakteri tespit edildi — konuma gitmek için tıklayın")
                 }
 
                 if tab.hasEncodingWarning {
-                    Label(
-                        tab.invalidEncodingCount > 0 ? "\(tab.invalidEncodingCount) U+FFFD" : "Kodlama uyarısı",
-                        systemImage: "exclamationmark.triangle.fill"
+                    statusBadge(
+                        text: tab.invalidEncodingCount > 0 ? "\(tab.invalidEncodingCount) U+FFFD" : "Kodlama uyarısı",
+                        systemImage: "exclamationmark.triangle.fill",
+                        bg: KadmosTheme.diffAmberBg,
+                        fg: KadmosTheme.diffAmberFg
                     )
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.yellow)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(Capsule().fill(Color.yellow.opacity(0.14)))
                     .help("Geçersiz bayt dizileri U+FFFD değiştirme karakteriyle açıldı")
                 }
 
                 if let tierLabel = largeFileTierLabel {
-                    Label(tierLabel, systemImage: "externaldrive.badge.exclamationmark")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.blue)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(Capsule().fill(Color.blue.opacity(0.14)))
+                    statusBadge(
+                        text: tierLabel,
+                        systemImage: "externaldrive.badge.exclamationmark",
+                        bg: KadmosTheme.syncLavenderBg,
+                        fg: KadmosTheme.syncLavenderFg
+                    )
                 }
 
                 Spacer(minLength: 8)
 
-                // Trailing pickers
+                // Trailing pickers + one-click theme switcher
                 HStack(spacing: 10) {
                     zoomMenu
 
-                    Divider()
-                        .frame(height: 12)
+                    barDivider
 
                     lineEndingMenu
 
-                    Divider()
-                        .frame(height: 12)
+                    barDivider
 
                     encodingMenu
+
+                    barDivider
+
+                    themeToggleButton
                 }
             }
-            .font(.system(size: 11))
             .monospacedDigit()
-            .padding(.horizontal, 12)
-            .frame(height: 24)
-            .background(.bar)
+            .padding(.horizontal, 14)
+            .frame(height: 27)
+            .background(KadmosTheme.sageBarBg)
         }
     }
 
     private var separatorDot: some View {
         Text("•")
-            .foregroundStyle(.tertiary)
+            .font(KadmosTheme.mono(size: 11))
+            .foregroundColor(KadmosTheme.sageBarSubtle)
+    }
+
+    private var barDivider: some View {
+        Rectangle()
+            .fill(KadmosTheme.sageBarSubtle.opacity(0.35))
+            .frame(width: 1, height: 12)
+    }
+
+    private func statusBadge(text: String, systemImage: String, bg: Color, fg: Color) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(KadmosTheme.mono(size: 10.5, weight: .semibold))
+            .foregroundColor(fg)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(bg)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 
     private var largeFileTierLabel: String? {
@@ -138,7 +157,8 @@ public struct StatusBarView: View {
             }
         } label: {
             Text("%\(tab.zoomPercent)")
-                .foregroundStyle(.secondary)
+                .font(KadmosTheme.mono(size: 11))
+                .foregroundStyle(KadmosTheme.sageBarFg)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -160,7 +180,8 @@ public struct StatusBarView: View {
             }
         } label: {
             Text(tab.lineEnding.shortStatusName)
-                .foregroundStyle(.secondary)
+                .font(KadmosTheme.mono(size: 11))
+                .foregroundStyle(tab.isReadOnlyLargeMode ? KadmosTheme.sageBarSubtle : KadmosTheme.sageBarFg)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -195,11 +216,27 @@ public struct StatusBarView: View {
             .disabled(tab.fileURL == nil || tab.isReadOnlyLargeMode)
         } label: {
             Text(tab.encoding.shortStatusName)
-                .foregroundStyle(.secondary)
+                .font(KadmosTheme.mono(size: 11))
+                .foregroundStyle(KadmosTheme.sageBarFg)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help("Karakter Kodlaması")
+    }
+
+    private var themeToggleButton: some View {
+        Button {
+            settings.toggleThemeMode()
+        } label: {
+            Image(systemName: settings.themeMode.toggleSymbolName)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(KadmosTheme.sageBarFg)
+                .frame(width: 22, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(settings.themeMode.toggleTooltip)
+        .accessibilityLabel(settings.themeMode.toggleTooltip)
     }
 
     private func characterWordSummary(stats: DocumentStats) -> String {

@@ -34,6 +34,7 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
         // so custom drawBackground highlights and container word-wrap behave deterministically.
         let textStorage = NSTextStorage()
         let layoutManager = NSLayoutManager()
+        layoutManager.allowsNonContiguousLayout = true
         textStorage.addLayoutManager(layoutManager)
 
         let textContainer = NSTextContainer(
@@ -53,15 +54,23 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
         scrollView.hasHorizontalScroller = !store.wordWrap
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = true
-        scrollView.backgroundColor = NSColor.textBackgroundColor
+        scrollView.backgroundColor = KadmosTheme.nsCardIvory
+        scrollView.contentView.drawsBackground = true
+        scrollView.contentView.backgroundColor = KadmosTheme.nsCardIvory
         scrollView.automaticallyAdjustsContentInsets = false
         scrollView.contentInsets = NSEdgeInsets(top: topContentInset, left: 0, bottom: 0, right: 0)
         scrollView.scrollerInsets = NSEdgeInsets(top: topContentInset, left: 0, bottom: 0, right: 0)
         scrollView.documentView = textView
 
+        let rulerView = KadmosLineNumberRulerView(textView: textView, scrollView: scrollView)
+        scrollView.verticalRulerView = rulerView
+        scrollView.hasVerticalRuler = true
+        scrollView.rulersVisible = true
+
         textView.delegate = context.coordinator
         context.coordinator.scrollView = scrollView
         context.coordinator.textView = textView
+        context.coordinator.rulerView = rulerView
 
         configureCallbacks(on: textView, coordinator: context.coordinator)
         syncAllState(textView: textView, scrollView: scrollView, coordinator: context.coordinator)
@@ -126,19 +135,30 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
             textView.font = resolvedFont
             textView.typingAttributes = [
                 .font: resolvedFont,
-                .foregroundColor: NSColor.textColor
+                .foregroundColor: KadmosTheme.nsTextCharcoal
             ]
+            coordinator.rulerView?.updateThicknessIfNeeded()
+            coordinator.rulerView?.needsDisplay = true
         }
         textView.currentZoomPercent = tab.zoomPercent
+
+        let themeChanged = coordinator.lastThemeMode != settings.themeMode
+        if themeChanged {
+            coordinator.lastThemeMode = settings.themeMode
+            textView.applyTheme(force: true)
+            coordinator.rulerView?.needsDisplay = true
+        }
 
         if coordinator.lastWordWrap != store.wordWrap {
             coordinator.lastWordWrap = store.wordWrap
             textView.applyWordWrap(store.wordWrap, in: scrollView)
+            coordinator.rulerView?.needsDisplay = true
         } else if store.wordWrap,
                   let container = textView.textContainer,
                   scrollView.contentSize.width > 120,
                   abs(container.containerSize.width - scrollView.contentSize.width) > 1.0 {
             textView.applyWordWrap(true, in: scrollView)
+            coordinator.rulerView?.needsDisplay = true
         }
 
         // CRITICAL: Only push string into NSTextView when tab changes or contentRevision bumps.
@@ -155,10 +175,10 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
                 textView.string = targetBuffer
             }
             textView.font = resolvedFont
-            textView.textColor = NSColor.textColor
+            textView.applyTheme(force: true)
             textView.typingAttributes = [
                 .font: resolvedFont,
-                .foregroundColor: NSColor.textColor
+                .foregroundColor: KadmosTheme.nsTextCharcoal
             ]
 
             let maxLen = (textView.string as NSString).length
@@ -175,6 +195,7 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
                 textView.scrollRangeToVisible(clampedSelection)
             }
 
+            coordinator.rulerView?.rebuildLineIndex()
             coordinator.lastTabID = tab.id
             coordinator.lastContentRevision = tab.contentRevision
         }
@@ -236,10 +257,12 @@ public struct KadmosEditorRepresentable: NSViewRepresentable {
 
         public weak var scrollView: NSScrollView?
         public weak var textView: KadmosTextView?
+        public weak var rulerView: KadmosLineNumberRulerView?
 
         public var lastTabID: UUID?
         public var lastContentRevision: Int = -1
         public var lastWordWrap: Bool?
+        public var lastThemeMode: AppThemeMode?
         public var lastHandledCommandNonce: Int = 0
         public var isApplyingProgrammaticUpdate: Bool = false
 

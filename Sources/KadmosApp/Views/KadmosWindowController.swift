@@ -29,6 +29,8 @@ public final class KadmosWindowController: NSWindowController, NSWindowDelegate 
         window.tabbingMode = .disallowed
         window.collectionBehavior = [.fullScreenPrimary, .moveToActiveSpace]
         window.isReleasedWhenClosed = false
+        window.appearance = settings.themeMode.nsAppearance
+        window.backgroundColor = KadmosTheme.nsCanvasCream
 
         let toolbar = NSToolbar(identifier: "KadmosUnifiedToolbar")
         toolbar.showsBaselineSeparator = false
