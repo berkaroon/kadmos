@@ -42,11 +42,25 @@ mkdir -p "$DIST_DIR"
 ditto "$BUILT_APP" "$APP_DIR"
 
 echo "5) Signing inside-out with Hardened Runtime (--options runtime) and strict Profile A entitlements..."
-codesign --force --options runtime --sign - \
+SIGN_IDENTITY="${KADMOS_SIGN_IDENTITY:-}"
+if [ -z "$SIGN_IDENTITY" ]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/ { print $2; exit }')"
+fi
+if [ -n "$SIGN_IDENTITY" ]; then
+  echo "Using signing identity: $SIGN_IDENTITY"
+  SIGN_FLAGS=(--force --options runtime --timestamp --sign "$SIGN_IDENTITY")
+  DMG_SIGN_FLAGS=(--force --timestamp --sign "$SIGN_IDENTITY")
+else
+  echo "No Developer ID Application certificate found; falling back to ad-hoc signing."
+  SIGN_FLAGS=(--force --options runtime --sign -)
+  DMG_SIGN_FLAGS=()
+fi
+
+codesign "${SIGN_FLAGS[@]}" \
   --entitlements "$PROJECT_DIR/Config/KadmosFinderSync.entitlements" \
   "$APP_DIR/$APPEX_REL"
 
-codesign --force --options runtime --sign - \
+codesign "${SIGN_FLAGS[@]}" \
   --entitlements "$PROJECT_DIR/Config/Kadmos.entitlements" \
   "$APP_DIR"
 
@@ -63,13 +77,37 @@ codesign -d --entitlements - "$APP_DIR" 2>&1
 echo "--- KadmosFinderSync.appex entitlements ---"
 codesign -d --entitlements - "$APP_DIR/$APPEX_REL" 2>&1
 
-echo "7) Creating dist/Kadmos.dmg..."
+echo "7) Creating dist/Kadmos.dmg with Kadmos K volume icon..."
 STAGING_DIR="$(mktemp -d)"
-trap 'rm -rf "$STAGING_DIR"' EXIT
+RW_DMG="$(mktemp -u /tmp/Kadmos-rw-XXXXXX.dmg)"
+MOUNT_POINT="$(mktemp -d /tmp/Kadmos-mount-XXXXXX)"
+cleanup_dmg() {
+  if mount | grep -q "$MOUNT_POINT"; then
+    hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
+  fi
+  rm -rf "$STAGING_DIR" "$RW_DMG" "$MOUNT_POINT"
+}
+trap cleanup_dmg EXIT
+
 ditto "$APP_DIR" "$STAGING_DIR/Kadmos.app"
 ln -s /Applications "$STAGING_DIR/Applications"
+cp "$PROJECT_DIR/Assets/AppIcon.icns" "$STAGING_DIR/.VolumeIcon.icns"
+
+hdiutil create -volname "Kadmos" -srcfolder "$STAGING_DIR" -ov -format UDRW "$RW_DMG" >/dev/null
+hdiutil attach "$RW_DMG" -mountpoint "$MOUNT_POINT" -nobrowse -noverify >/dev/null
+if command -v SetFile >/dev/null 2>&1; then
+  SetFile -c icnC "$MOUNT_POINT/.VolumeIcon.icns"
+  SetFile -a C "$MOUNT_POINT"
+fi
+hdiutil detach "$MOUNT_POINT" >/dev/null
 
 rm -f "$DMG_PATH"
-hdiutil create -volname "Kadmos" -srcfolder "$STAGING_DIR" -ov -format UDZO "$DMG_PATH"
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_PATH" >/dev/null
+
+if [ "${#DMG_SIGN_FLAGS[@]}" -gt 0 ]; then
+  echo "8) Signing dist/Kadmos.dmg with Developer ID..."
+  codesign "${DMG_SIGN_FLAGS[@]}" "$DMG_PATH"
+  codesign --verify --verbose=2 "$DMG_PATH"
+fi
 
 echo "Done: $APP_DIR and $DMG_PATH"

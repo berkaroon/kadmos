@@ -24,8 +24,8 @@
 
 ## Download & Install
 
-- **Direct Download:** [**Kadmos.dmg**](https://github.com/berkaroon/Kadmos/raw/main/dist/Kadmos.dmg) (`3.8 MB`, Universal `arm64 + x86_64`)
-- **SHA-256:** `8acc901a924519909f87b0a138d90bfcf3bfd6006214658e3d1215d8b59acd09`
+- **Direct Download:** [**Kadmos.dmg**](https://github.com/berkaroon/Kadmos/raw/main/dist/Kadmos.dmg) (`2.8 MB`, Universal `arm64 + x86_64`)
+- **SHA-256:** `862ad12c28980872881f5fd895cefa8df2ea636594c8621a31ffbe0d4642ea6b`
 
 ### Installation Steps
 1. Open **`Kadmos.dmg`** and drag **Kadmos.app** into your **Applications** folder.
