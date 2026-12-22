@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR="/Users/stormtrooper/.gemini/antigravity/scratch/Kadmos"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$PROJECT_DIR/dist"
 DERIVED_DIR="$PROJECT_DIR/.build/DerivedData"
 APP_DIR="$DIST_DIR/Kadmos.app"

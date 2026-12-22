@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-ROOT = Path("/Users/stormtrooper/.gemini/antigravity/scratch/Kadmos")
+ROOT = Path(__file__).resolve().parent.parent
 PROJ_DIR = ROOT / "Kadmos.xcodeproj"
 SCHEME_DIR = PROJ_DIR / "xcshareddata" / "xcschemes"
 
