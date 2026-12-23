@@ -26,11 +26,13 @@ public struct SettingsView: View {
 
     @State private var settings = KadmosSettings.shared
     @State private var bookmarks = BookmarkStore.shared
+    @State private var defaultEditor = DefaultEditorManager.shared
 
     @State private var selectedTab: SectionTab = .general
     @State private var extensionsInput: String = ""
     @State private var showClearSessionConfirm: Bool = false
     @State private var showClearRecentConfirm: Bool = false
+    @State private var defaultEditorStatusNote: String? = nil
 
     public init() {}
 
@@ -65,6 +67,7 @@ public struct SettingsView: View {
         .preferredColorScheme(settings.themeMode.colorScheme)
         .onAppear {
             extensionsInput = settings.spellCheckIgnoredExtensions.joined(separator: ", ")
+            defaultEditor.refreshStatus()
         }
         .alert("Son Açılanlar Temizlensin mi?", isPresented: $showClearRecentConfirm) {
             Button("İptal", role: .cancel) {}
@@ -168,6 +171,69 @@ public struct SettingsView: View {
                     .foregroundColor(KadmosTheme.textCharcoal)
 
                 Toggle("Durum Çubuğunu Göster", isOn: $settings.showStatusBar)
+                    .tint(KadmosTheme.accentWarm)
+                    .font(KadmosTheme.font(size: 13))
+                    .foregroundColor(KadmosTheme.textCharcoal)
+            }
+
+            KadmosSwissCard(title: "Varsayılan Metin Düzenleyici") {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text("Durum:")
+                                .font(KadmosTheme.font(size: 13))
+                                .foregroundColor(KadmosTheme.textCharcoal)
+
+                            Text(defaultEditor.isDefaultForPlainText ? "Varsayılan Düzenleyici" : "Varsayılan Değil")
+                                .font(KadmosTheme.font(size: 11.5, weight: .bold))
+                                .foregroundColor(defaultEditor.isDefaultForPlainText ? KadmosTheme.copySageFg : KadmosTheme.textMuted)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(defaultEditor.isDefaultForPlainText ? KadmosTheme.copySageBg : KadmosTheme.surfaceLinen)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .stroke(KadmosTheme.borderWarm, lineWidth: 1)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+
+                        Text("Kapsanan biçimler: \(DefaultEditorManager.coveredExtensionsSummary)")
+                            .font(KadmosTheme.font(size: 11))
+                            .foregroundColor(KadmosTheme.textMuted)
+                    }
+
+                    Spacer()
+
+                    Button(defaultEditor.isUpdating ? "Ayarlanıyor…" : "Varsayılan Yap") {
+                        Task { @MainActor in
+                            let result = await defaultEditor.setAsDefaultForBasicTextFiles()
+                            if result.isPartialOrFullSuccess && defaultEditor.isDefaultForPlainText {
+                                defaultEditorStatusNote = "Temel metin dosyaları artık Kadmos ile açılacak."
+                            } else {
+                                defaultEditorStatusNote = result.firstErrorDescription
+                                    ?? "macOS varsayılan uygulama değişikliğini kısıtladı."
+                            }
+                        }
+                    }
+                    .buttonStyle(
+                        KadmosSwissButtonStyle(
+                            bg: KadmosTheme.sageAccent,
+                            fg: KadmosTheme.sageAccentFg,
+                            border: KadmosTheme.sageAccent
+                        )
+                    )
+                    .disabled(defaultEditor.isUpdating)
+                }
+
+                if let note = defaultEditorStatusNote {
+                    Text(note)
+                        .font(KadmosTheme.font(size: 11.5))
+                        .foregroundColor(defaultEditor.isDefaultForPlainText ? KadmosTheme.copySageFg : KadmosTheme.movePeachFg)
+                }
+
+                cardDivider
+
+                Toggle("Açılışta varsayılan metin düzenleyici olarak ayarlamayı sor", isOn: $settings.promptForDefaultEditorOnLaunch)
                     .tint(KadmosTheme.accentWarm)
                     .font(KadmosTheme.font(size: 13))
                     .foregroundColor(KadmosTheme.textCharcoal)

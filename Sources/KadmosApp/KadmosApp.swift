@@ -8,6 +8,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     public func applicationDidFinishLaunching(_ notification: Notification) {
         KadmosSettings.shared.applyAppearance()
         AppController.shared.openInitialWindowIfNeeded()
+        AppController.shared.promptForDefaultEditorIfNeededOnLaunch()
     }
 
     public func application(_ application: NSApplication, open urls: [URL]) {

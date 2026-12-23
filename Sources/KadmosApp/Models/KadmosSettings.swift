@@ -90,6 +90,7 @@ public final class KadmosSettings {
         static let autocorrectEnabled = "kadmos.settings.autocorrectEnabled"
         static let spellCheckIgnoredExtensions = "kadmos.settings.spellCheckIgnoredExtensions"
         static let highlightTrojanChars = "kadmos.settings.highlightTrojanChars"
+        static let promptForDefaultEditorOnLaunch = "kadmos.settings.promptForDefaultEditorOnLaunch"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -190,6 +191,12 @@ public final class KadmosSettings {
         }
     }
 
+    public var promptForDefaultEditorOnLaunch: Bool {
+        didSet {
+            defaults.set(promptForDefaultEditorOnLaunch, forKey: Keys.promptForDefaultEditorOnLaunch)
+        }
+    }
+
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
@@ -256,6 +263,7 @@ public final class KadmosSettings {
         }
 
         self.highlightTrojanChars = defaults.object(forKey: Keys.highlightTrojanChars) as? Bool ?? true
+        self.promptForDefaultEditorOnLaunch = defaults.object(forKey: Keys.promptForDefaultEditorOnLaunch) as? Bool ?? true
 
         didFinishInit = true
         KadmosTheme.setTheme(themeMode)

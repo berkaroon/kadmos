@@ -21,6 +21,7 @@
 		E79597049762E15C3B4C52FF /* KadmosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6A3FC4743895C46EA1A8E6; };
 		AF9213D133C78BA0A319F53D /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41123AE454C077452737C8B; };
 		E05D261BC908740463CBE05F /* BookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D561A9903771AF34FA46EB; };
+		60B2BCE44B7CB7C675ED70AD /* DefaultEditorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88A1509A80189A0724E22FCE; };
 		DD4316AFE416A71B372D610C /* DocumentTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9572DB861535AC258ECFD778; };
 		D6817D28F5DAD58487F51BEB /* KadmosSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694980D3009BE004248140C1; };
 		2F617CFE9183991E599927C2 /* WindowTabStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 655916B8D28EA0B875338952; };
@@ -109,6 +110,7 @@
 		BE6A3FC4743895C46EA1A8E6 /* Sources/KadmosApp/KadmosApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KadmosApp.swift; path = Sources/KadmosApp/KadmosApp.swift; sourceTree = SOURCE_ROOT; };
 		E41123AE454C077452737C8B /* Sources/KadmosApp/Models/AppController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppController.swift; path = Sources/KadmosApp/Models/AppController.swift; sourceTree = SOURCE_ROOT; };
 		E2D561A9903771AF34FA46EB /* Sources/KadmosApp/Models/BookmarkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BookmarkStore.swift; path = Sources/KadmosApp/Models/BookmarkStore.swift; sourceTree = SOURCE_ROOT; };
+		88A1509A80189A0724E22FCE /* Sources/KadmosApp/Models/DefaultEditorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DefaultEditorManager.swift; path = Sources/KadmosApp/Models/DefaultEditorManager.swift; sourceTree = SOURCE_ROOT; };
 		9572DB861535AC258ECFD778 /* Sources/KadmosApp/Models/DocumentTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DocumentTab.swift; path = Sources/KadmosApp/Models/DocumentTab.swift; sourceTree = SOURCE_ROOT; };
 		694980D3009BE004248140C1 /* Sources/KadmosApp/Models/KadmosSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KadmosSettings.swift; path = Sources/KadmosApp/Models/KadmosSettings.swift; sourceTree = SOURCE_ROOT; };
 		655916B8D28EA0B875338952 /* Sources/KadmosApp/Models/WindowTabStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WindowTabStore.swift; path = Sources/KadmosApp/Models/WindowTabStore.swift; sourceTree = SOURCE_ROOT; };
@@ -225,6 +227,7 @@
 			children = (
 				E41123AE454C077452737C8B /* AppController.swift */,
 				E2D561A9903771AF34FA46EB /* BookmarkStore.swift */,
+				88A1509A80189A0724E22FCE /* DefaultEditorManager.swift */,
 				9572DB861535AC258ECFD778 /* DocumentTab.swift */,
 				694980D3009BE004248140C1 /* KadmosSettings.swift */,
 				655916B8D28EA0B875338952 /* WindowTabStore.swift */,
@@ -446,6 +449,7 @@
 				E79597049762E15C3B4C52FF /* KadmosApp.swift in Sources */,
 				AF9213D133C78BA0A319F53D /* AppController.swift in Sources */,
 				E05D261BC908740463CBE05F /* BookmarkStore.swift in Sources */,
+				60B2BCE44B7CB7C675ED70AD /* DefaultEditorManager.swift in Sources */,
 				DD4316AFE416A71B372D610C /* DocumentTab.swift in Sources */,
 				D6817D28F5DAD58487F51BEB /* KadmosSettings.swift in Sources */,
 				2F617CFE9183991E599927C2 /* WindowTabStore.swift in Sources */,

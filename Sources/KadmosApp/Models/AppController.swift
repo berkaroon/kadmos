@@ -19,6 +19,7 @@ public final class AppController {
     @ObservationIgnored private var aboutWindowController: NSWindowController?
     @ObservationIgnored private var sessionSaveTask: Task<Void, Never>?
     @ObservationIgnored private var hasAttemptedInitialRestore = false
+    @ObservationIgnored private var hasCheckedDefaultEditorPrompt = false
 
     private init() {}
 
@@ -61,6 +62,78 @@ public final class AppController {
 
         let fresh = WindowTabStore(settings: KadmosSettings.shared, createInitialTab: true)
         openWindow(for: fresh)
+    }
+
+    /// Shows a one-time-per-launch prompt asking whether Kadmos should become the default plain-text editor.
+    public func promptForDefaultEditorIfNeededOnLaunch() {
+        guard !hasCheckedDefaultEditorPrompt else { return }
+        hasCheckedDefaultEditorPrompt = true
+
+        guard KadmosSettings.shared.promptForDefaultEditorOnLaunch else { return }
+        guard Bundle.main.bundleURL.pathExtension.lowercased() == "app" else { return }
+
+        DefaultEditorManager.shared.refreshStatus()
+        guard !DefaultEditorManager.shared.isDefaultForPlainText else { return }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            DefaultEditorManager.shared.refreshStatus()
+            guard !DefaultEditorManager.shared.isDefaultForPlainText else { return }
+            self.presentDefaultEditorPrompt()
+        }
+    }
+
+    /// Presents the native alert asking to set Kadmos as the default plain-text editor.
+    public func presentDefaultEditorPrompt() {
+        activateApplication()
+
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Varsayılan metin düzenleyici olarak ayarlansın mı?"
+        alert.informativeText = "Kadmos varsayılan metin düzenleyici olarak ayarlandığında temel metin dosyalarının tamamı (\(DefaultEditorManager.coveredExtensionsSummary)) çift tıkladığınızda doğrudan Kadmos ile açılır."
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = "Bir daha sorma"
+        alert.addButton(withTitle: "Varsayılan Olarak Ayarla")
+        alert.addButton(withTitle: "Şimdi Değil")
+
+        let handleResponse: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            if alert.suppressionButton?.state == .on {
+                KadmosSettings.shared.promptForDefaultEditorOnLaunch = false
+            }
+            guard response == .alertFirstButtonReturn else { return }
+            Task { @MainActor [weak self] in
+                let result = await DefaultEditorManager.shared.setAsDefaultForBasicTextFiles()
+                self?.presentDefaultEditorResultAlert(result)
+            }
+        }
+
+        if let hostWindow = activeWindowStore?.hostWindow ?? windows.first?.hostWindow {
+            alert.beginSheetModal(for: hostWindow, completionHandler: handleResponse)
+        } else {
+            handleResponse(alert.runModal())
+        }
+    }
+
+    /// Reports the outcome of default plain-text editor registration when triggered by the user.
+    public func presentDefaultEditorResultAlert(_ result: DefaultEditorRegistrationResult) {
+        let feedback = NSAlert()
+        if result.isPartialOrFullSuccess && DefaultEditorManager.shared.isDefaultForPlainText {
+            feedback.alertStyle = .informational
+            feedback.messageText = "Kadmos varsayılan metin düzenleyici olarak ayarlandı"
+            feedback.informativeText = "Temel metin dosyaları (\(DefaultEditorManager.coveredExtensionsSummary)) artık doğrudan Kadmos ile açılacak."
+        } else {
+            feedback.alertStyle = .warning
+            feedback.messageText = "Varsayılan düzenleyici tam olarak ayarlanamadı"
+            let detail = result.firstErrorDescription.map { "\n\nAyrıntı: \($0)" } ?? ""
+            feedback.informativeText = "macOS varsayılan uygulama değişikliğini kısıtladı. Finder'da bir .txt dosyasına sağ tıklayıp \"Bilgi Ver → Şununla Aç → Kadmos → Tümünü Değiştir\" adımıyla manuel olarak ayarlayabilirsiniz.\(detail)"
+        }
+        feedback.addButton(withTitle: "Tamam")
+
+        if let hostWindow = activeWindowStore?.hostWindow ?? windows.first?.hostWindow {
+            feedback.beginSheetModal(for: hostWindow)
+        } else {
+            feedback.runModal()
+        }
     }
 
     /// Synchronously creates and presents a native `KadmosWindowController` for `store`.
