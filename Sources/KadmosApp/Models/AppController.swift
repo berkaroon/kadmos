@@ -73,12 +73,12 @@ public final class AppController {
         guard Bundle.main.bundleURL.pathExtension.lowercased() == "app" else { return }
 
         DefaultEditorManager.shared.refreshStatus()
-        guard !DefaultEditorManager.shared.isDefaultForPlainText else { return }
+        guard !DefaultEditorManager.shared.isDefaultForAllBasicTextTypes else { return }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self else { return }
             DefaultEditorManager.shared.refreshStatus()
-            guard !DefaultEditorManager.shared.isDefaultForPlainText else { return }
+            guard !DefaultEditorManager.shared.isDefaultForAllBasicTextTypes else { return }
             self.presentDefaultEditorPrompt()
         }
     }

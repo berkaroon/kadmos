@@ -184,12 +184,12 @@ public struct SettingsView: View {
                                 .font(KadmosTheme.font(size: 13))
                                 .foregroundColor(KadmosTheme.textCharcoal)
 
-                            Text(defaultEditor.isDefaultForPlainText ? "Varsayılan Düzenleyici" : "Varsayılan Değil")
+                            Text(defaultEditorBadgeTitle)
                                 .font(KadmosTheme.font(size: 11.5, weight: .bold))
-                                .foregroundColor(defaultEditor.isDefaultForPlainText ? KadmosTheme.copySageFg : KadmosTheme.textMuted)
+                                .foregroundColor(defaultEditor.isDefaultForAllBasicTextTypes ? KadmosTheme.copySageFg : KadmosTheme.textMuted)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 2)
-                                .background(defaultEditor.isDefaultForPlainText ? KadmosTheme.copySageBg : KadmosTheme.surfaceLinen)
+                                .background(defaultEditor.isDefaultForAllBasicTextTypes ? KadmosTheme.copySageBg : KadmosTheme.surfaceLinen)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 4)
                                         .stroke(KadmosTheme.borderWarm, lineWidth: 1)
@@ -493,6 +493,16 @@ public struct SettingsView: View {
     }
 
     // MARK: - Helpers
+
+    private var defaultEditorBadgeTitle: String {
+        if defaultEditor.isDefaultForAllBasicTextTypes {
+            return "Varsayılan Düzenleyici"
+        }
+        if defaultEditor.registeredBasicTypeCount > 0 {
+            return "Kısmen Ayarlı (\(defaultEditor.registeredBasicTypeCount)/\(defaultEditor.totalBasicTypeCount))"
+        }
+        return "Varsayılan Değil"
+    }
 
     private var cardDivider: some View {
         Rectangle()
